@@ -1,16 +1,32 @@
 import streamlit as st
 import pandas as pd
 import numpy as np
-import joblib
-from xgboost import XGBRegressor
 import random
 import os
 
+# --- Import dependencies with error handling ---
+try:
+    import joblib
+    from xgboost import XGBRegressor
+    DEPENDENCIES_AVAILABLE = True
+except ImportError as e:
+    st.error(f"Missing required dependencies: {e}")
+    st.info("Please install the required packages using: pip install -r requirements.txt")
+    DEPENDENCIES_AVAILABLE = False
+
 # --- Load model, scaler, and columns ---
-model = joblib.load('xgb_model.pkl')
-scaler = joblib.load('scaler.pkl')
-model_columns = joblib.load('model_columns.pkl')
-num_cols = joblib.load('num_cols.pkl')  # Ensure this is exported from your notebook
+if DEPENDENCIES_AVAILABLE:
+    try:
+        model = joblib.load('xgb_model.pkl')
+        scaler = joblib.load('scaler.pkl')
+        model_columns = joblib.load('model_columns.pkl')
+        num_cols = joblib.load('num_cols.pkl')
+        MODEL_LOADED = True
+    except Exception as e:
+        st.error(f"Error loading model files: {e}")
+        MODEL_LOADED = False
+else:
+    MODEL_LOADED = False
 
 # --- Feature metadata for UI ---
 FEATURES = [
@@ -64,6 +80,17 @@ st.markdown('<div class="big-font">Predict the value of your property and get AI
 
 st.sidebar.image("https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80", use_container_width=True)
 st.sidebar.header("Input Property Details")
+
+# Check if model is loaded before proceeding
+if not MODEL_LOADED:
+    st.error("⚠️ Model not loaded. Please ensure all dependencies are installed and model files are present.")
+    st.info("""
+    **To fix this issue:**
+    1. Install dependencies: `pip install -r requirements.txt`
+    2. Ensure all .pkl files are in the same directory as the app
+    3. Restart the application
+    """)
+    st.stop()
 
 def user_input_features():
     data = {}
